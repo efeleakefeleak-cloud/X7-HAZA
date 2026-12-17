@@ -1,252 +1,291 @@
 package com.x7haza.app;
 
-import android.app.Activity;
-import android.app.AlertDialog;
-import android.os.Bundle;
+import android.app.*;
+import android.os.*;
 import android.graphics.Color;
 import android.graphics.Typeface;
-import android.view.Gravity;
-import android.view.View;
+import android.graphics.drawable.GradientDrawable;
+import android.view.*;
+import android.view.inputmethod.InputMethodManager;
+import android.content.Context;
 import android.widget.*;
 import android.text.InputType;
-import java.util.ArrayList;
+import java.util.*;
 
 public class MainActivity extends Activity {
 
-    int bg = Color.rgb(10, 12, 22);
-    int panel = Color.rgb(25, 29, 46);
-    int neon = Color.rgb(0, 230, 190);
+    int bg = Color.rgb(9,10,18);
+    int panel = Color.rgb(22,24,38);
+    int purple = Color.rgb(153,91,255);
+    int cyan = Color.rgb(0,220,210);
+    int white = Color.WHITE;
+    int muted = Color.rgb(155,160,180);
 
-    LinearLayout layout;
+    LinearLayout root, content, bottom;
     ArrayList<String> rooms = new ArrayList<>();
+    ArrayList<String> messages = new ArrayList<>();
     String username = "X7 Kullanıcı";
+    String currentPage = "home";
+    EditText chatInput;
 
-    void setup(String title) {
-        layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        layout.setPadding(8, 18, 8, 20);
-        layout.setBackgroundColor(bg);
-
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
-        scroll.addView(layout);
-        setContentView(scroll);
-
-        addText("X7 HAZA", 32, neon);
-        addText(title, 23, Color.WHITE);
+    GradientDrawable shape(int color, int radius) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color);
+        d.setCornerRadius(radius);
+        return d;
     }
 
-    void addText(String value, int size, int color) {
+    TextView text(String value,int size,int color) {
         TextView t = new TextView(this);
         t.setText(value);
         t.setTextSize(size);
         t.setTextColor(color);
-        t.setPadding(16, 12, 16, 12);
-        layout.addView(t);
+        t.setPadding(15,10,15,10);
+        return t;
     }
 
-    void addButton(String value, Runnable action) {
-        Button b = new Button(this);
-        b.setText(value);
-        b.setTextColor(Color.BLACK);
-        b.setBackgroundTintList(
-            android.content.res.ColorStateList.valueOf(neon)
-        );
+    void init(String title) {
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(bg);
 
-        LinearLayout.LayoutParams p =
-            new LinearLayout.LayoutParams(-1, -2);
-        p.setMargins(10, 6, 10, 6);
-        layout.addView(b, p);
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(14,12,14,12);
+        header.setBackgroundColor(Color.rgb(15,16,28));
 
+        TextView logo = text("X7",27,purple);
+        logo.setTypeface(null,Typeface.BOLD);
+        header.addView(logo);
+
+        TextView brand = text("HAZA",22,white);
+        brand.setTypeface(null,Typeface.BOLD);
+        header.addView(brand);
+
+        View space = new View(this);
+        header.addView(space,new LinearLayout.LayoutParams(0,1,1));
+
+        TextView online = text("● ONLINE",12,cyan);
+        header.addView(online);
+        root.addView(header);
+
+        ScrollView scroll = new ScrollView(this);
+        content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(12,12,12,20);
+        scroll.addView(content);
+        root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+
+        bottom = new LinearLayout(this);
+        bottom.setGravity(Gravity.CENTER);
+        bottom.setBackgroundColor(Color.rgb(15,16,28));
+        bottom.setPadding(2,8,2,8);
+
+        navButton("⌂","Ana Sayfa","home");
+        navButton("◉","Odalar","rooms");
+        navButton("✉","Mesajlar","messages");
+        navButton("♙","Profil","profile");
+
+        root.addView(bottom);
+        setContentView(root);
+
+        content.addView(text(title,25,white));
+    }
+
+    void navButton(String icon,String label,String page) {
+        LinearLayout item = new LinearLayout(this);
+        item.setOrientation(LinearLayout.VERTICAL);
+        item.setGravity(Gravity.CENTER);
+        TextView a = text(icon,22,page.equals(currentPage)?purple:muted);
+        a.setGravity(Gravity.CENTER);
+        TextView b = text(label,10,page.equals(currentPage)?purple:muted);
+        b.setGravity(Gravity.CENTER);
+        item.addView(a);
+        item.addView(b);
+        bottom.addView(item,new LinearLayout.LayoutParams(0,-2,1));
+        item.setOnClickListener(v -> {
+            if(page.equals("home")) home();
+            if(page.equals("rooms")) showRooms();
+            if(page.equals("messages")) showMessages();
+            if(page.equals("profile")) showProfile();
+        });
+    }
+
+    void heading(String s) {
+        TextView t=text(s,18,white);
+        t.setTypeface(null,Typeface.BOLD);
+        content.addView(t);
+    }
+
+    void card(String title,String detail,String button,Runnable action) {
+        LinearLayout box=new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(16,14,16,14);
+        box.setBackground(shape(panel,24));
+
+        TextView a=text(title,18,cyan);
+        a.setTypeface(null,Typeface.BOLD);
+        box.addView(a);
+        box.addView(text(detail,14,muted));
+
+        if(button!=null) {
+            Button b=new Button(this);
+            b.setText(button);
+            b.setTextColor(white);
+            b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(purple));
+            box.addView(b);
+            b.setOnClickListener(v -> action.run());
+        } else box.setOnClickListener(v -> action.run());
+
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
+        p.setMargins(4,7,4,7);
+        content.addView(box,p);
+    }
+
+    void button(String label,Runnable action) {
+        Button b=new Button(this);
+        b.setText(label);
+        b.setTextColor(white);
+        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(purple));
+        LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);
+        p.setMargins(5,5,5,5);
+        content.addView(b,p);
         b.setOnClickListener(v -> action.run());
     }
 
-    void addCard(String title, String detail, Runnable action) {
-        LinearLayout card = new LinearLayout(this);
-        card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(12, 10, 12, 10);
-        card.setBackgroundColor(panel);
-
-        TextView name = new TextView(this);
-        name.setText(title);
-        name.setTextColor(neon);
-        name.setTextSize(19);
-        name.setTypeface(null, Typeface.BOLD);
-
-        TextView info = new TextView(this);
-        info.setText(detail);
-        info.setTextColor(Color.WHITE);
-        info.setTextSize(15);
-        info.setPadding(0, 8, 0, 8);
-
-        card.addView(name);
-        card.addView(info);
-
-        LinearLayout.LayoutParams p =
-            new LinearLayout.LayoutParams(-1, -2);
-        p.setMargins(8, 7, 8, 7);
-
-        layout.addView(card, p);
-        card.setOnClickListener(v -> action.run());
-    }
-
-    void navigation() {
-        addButton("🏠 ANA SAYFA", () -> home());
-        addButton("🎙️ SOHBET ODALARI", () -> showRooms());
-        addButton("👥 ARKADAŞLAR", () -> showFriends());
-        addButton("💬 MESAJLAR", () -> showMessages());
-        addButton("👤 PROFİLİM", () -> showProfile());
-    }
-
     void home() {
-        setup("Keşfet");
+        currentPage="home";
+        init("Ana Sayfa");
 
-        addText("SESİNİ DUYUR • TOPLULUĞUNU BUL",
-            14, Color.LTGRAY);
+        TextView welcome=text("MERHABA, "+username.toUpperCase(),14,cyan);
+        content.addView(welcome);
 
-        addCard("🎙️ Sohbet Odaları",
-            "Canlı sesli sohbet odalarını keşfet.",
-            () -> showRooms());
+        TextView hero=text("Sesinle bağlan.\nTopluluğunu keşfet.",29,white);
+        hero.setTypeface(null,Typeface.BOLD);
+        content.addView(hero);
 
-        addCard("🔥 Popüler Odalar",
-            "Topluluğun odalarını keşfet.",
-            () -> showPopular());
+        content.addView(text("X7 HAZA • SOSYAL SES PLATFORMU",12,muted));
 
-        addCard("👥 Arkadaşlar",
-            "Arkadaşlarını bul ve takip et.",
-            () -> showFriends());
+        card("🎙 SESLİ SOHBET","Sohbet odalarını keşfet ve katıl.",
+                "ODALARI AÇ",() -> showRooms());
 
-        addCard("💬 Mesajlar",
-            "Mesaj ekranını aç.",
-            () -> showMessages());
+        card("💬 MESAJLAR","Mesaj ekranına git.",
+                "MESAJLARI AÇ",() -> showMessages());
 
-        addCard("👤 Profilim",
-            username + " • Profilini düzenle.",
-            () -> showProfile());
+        card("✨ AI ASİSTAN","Yapay zekâ sohbet ekranı.",
+                "SOHBETİ AÇ",() -> showAI());
 
-        addButton("ODA OLUŞTUR", () -> createRoom());
-        navigation();
+        card("👥 ARKADAŞLAR","Arkadaş alanını görüntüle.",
+                "ARKADAŞLAR",() -> showFriends());
+
+        button("+ YENİ ODA OLUŞTUR",() -> createRoom());
     }
 
     void createRoom() {
-        EditText input = new EditText(this);
+        EditText input=new EditText(this);
         input.setHint("Oda adı");
-        input.setSingleLine(true);
-
         new AlertDialog.Builder(this)
-            .setTitle("🎙️ Yeni Sohbet Odası")
+            .setTitle("Yeni sohbet odası")
             .setView(input)
-            .setPositiveButton("OLUŞTUR", (d, w) -> {
-                String name = input.getText().toString().trim();
-
-                if (name.isEmpty()) {
-                    Toast.makeText(this,
-                        "Oda adı gir.", Toast.LENGTH_SHORT).show();
-                    return;
+            .setPositiveButton("OLUŞTUR",(d,w)->{
+                String name=input.getText().toString().trim();
+                if(!name.isEmpty()) {
+                    rooms.add(name);
+                    showRooms();
                 }
-
-                rooms.add(name);
-
-                Toast.makeText(this,
-                    "Oda oluşturuldu: " + name,
-                    Toast.LENGTH_SHORT).show();
-
-                showRooms();
             })
-            .setNegativeButton("İPTAL", null)
-            .show();
+            .setNegativeButton("İPTAL",null).show();
     }
 
     void showRooms() {
-        setup("🎙️ Sohbet Odaları");
+        currentPage="rooms";
+        init("🎙 Sohbet Odaları");
+        button("+ ODA OLUŞTUR",() -> createRoom());
 
-        addButton("+ YENİ ODA OLUŞTUR", () -> createRoom());
+        if(rooms.isEmpty())
+            content.addView(text("Henüz oda yok. İlk odayı sen oluştur!",15,muted));
 
-        if (rooms.isEmpty()) {
-            addText("Henüz oda oluşturulmadı.",
-                16, Color.LTGRAY);
-        }
-
-        for (String room : rooms) {
-            addCard("🎙️ " + room,
-                "Oda sahibi: " + username,
-                () -> joinRoom(room));
-        }
-
-        navigation();
+        for(String room:new ArrayList<>(rooms))
+            card("🎙 "+room,"Oda sahibi: "+username,
+                    "ODAYA GİR",() -> joinRoom(room));
     }
 
     void joinRoom(String room) {
-        new AlertDialog.Builder(this)
-            .setTitle("🎙️ " + room)
-            .setMessage("Bu oda henüz gerçek zamanlı ses bağlantısına sahip değil.")
-            .setPositiveButton("TAMAM", null)
-            .show();
+        currentPage="room";
+        init(room);
+        content.addView(text("🎙 SESLİ SOHBET ODASI",15,cyan));
+        TextView status=text("Oda hazır. Gerçek zamanlı ses sunucusu bağlı değil.",15,muted);
+        content.addView(status);
+        button("MİKROFON",() ->
+            Toast.makeText(this,"Ses sunucusu bağlantısı henüz kurulmadı.",Toast.LENGTH_LONG).show());
+        button("ODADAN AYRIL",() -> showRooms());
     }
 
-    void showPopular() {
-        setup("🔥 Popüler Odalar");
+    void showAI() {
+        currentPage="ai";
+        init("✨ X7 AI");
+        content.addView(text("X7 CAN AI ASİSTANI",13,cyan));
+        content.addView(text("Merhaba "+username+"! Sana nasıl yardımcı olabilirim?",17,white));
 
-        addText("Popüler odalar burada listelenecek.",
-            16, Color.LTGRAY);
+        TextView history=text("",15,white);
+        for(String m:messages) history.append(m+"\n\n");
+        content.addView(history);
 
-        for (String room : rooms) {
-            addCard("🔥 " + room,
-                "X7 HAZA sohbet odası",
-                () -> joinRoom(room));
-        }
+        chatInput=new EditText(this);
+        chatInput.setHint("Mesajını yaz...");
+        chatInput.setTextColor(white);
+        chatInput.setHintTextColor(muted);
+        chatInput.setBackground(shape(panel,18));
+        content.addView(chatInput);
 
-        navigation();
-    }
+        button("MESAJI GÖNDER",() -> {
+            String msg=chatInput.getText().toString().trim();
+            if(msg.isEmpty()) return;
+            messages.add("Sen: "+msg);
+            messages.add("X7 AI: Henüz yapay zekâ sunucusuna bağlanmadım.");
+            showAI();
+        });
 
-    void showFriends() {
-        setup("👥 Arkadaşlar");
-
-        addText("Arkadaş sistemi hazırlanıyor.",
-            17, Color.WHITE);
-
-        addText("Yakında kullanıcı arama ve takip özellikleri eklenecek.",
-            15, Color.LTGRAY);
-
-        navigation();
+        button("🎙 SESLİ SOHBET",() ->
+            new AlertDialog.Builder(this)
+            .setTitle("Sesli sohbet")
+            .setMessage("Sesli AI bağlantısı henüz yapılandırılmadı.")
+            .setPositiveButton("TAMAM",null).show());
     }
 
     void showMessages() {
-        setup("💬 Mesajlar");
+        currentPage="messages";
+        init("💬 Mesajlar");
+        content.addView(text("Mesaj kutun",17,cyan));
+        content.addView(text("Mesajlaşma sunucusu henüz bağlı değil.",14,muted));
+        button("AI SOHBETİNE GİT",() -> showAI());
+    }
 
-        addText("Mesaj sistemi henüz sunucuya bağlanmadı.",
-            16, Color.WHITE);
-
-        navigation();
+    void showFriends() {
+        currentPage="friends";
+        init("👥 Arkadaşlar");
+        content.addView(text("Arkadaşlarını burada görebileceksin.",15,muted));
+        content.addView(text("Kullanıcı arama sistemi henüz sunucuya bağlı değil.",14,muted));
     }
 
     void showProfile() {
-        setup("👤 Profilim");
-
-        addText("Kullanıcı adı: " + username,
-            17, Color.WHITE);
-
-        addButton("PROFİLİ DÜZENLE", () -> {
-            EditText input = new EditText(this);
-            input.setSingleLine(true);
+        currentPage="profile";
+        init("👤 Profilim");
+        content.addView(text("X7 HAZA PROFİLİ",13,cyan));
+        content.addView(text("Kullanıcı adı: "+username,19,white));
+        button("PROFİLİ DÜZENLE",() -> {
+            EditText input=new EditText(this);
             input.setText(username);
-
             new AlertDialog.Builder(this)
-                .setTitle("Kullanıcı adın")
+                .setTitle("Kullanıcı adını değiştir")
                 .setView(input)
-                .setPositiveButton("KAYDET", (d, w) -> {
-                    String name = input.getText().toString().trim();
-
-                    if (!name.isEmpty()) {
-                        username = name;
-                        showProfile();
-                    }
-                })
-                .setNegativeButton("İPTAL", null)
-                .show();
+                .setPositiveButton("KAYDET",(d,w)->{
+                    String n=input.getText().toString().trim();
+                    if(!n.isEmpty()) username=n;
+                    showProfile();
+                }).setNegativeButton("İPTAL",null).show();
         });
-
-        navigation();
+        button("ANA SAYFA",() -> home());
     }
 
     @Override
