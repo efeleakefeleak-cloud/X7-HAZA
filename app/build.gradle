@@ -13,8 +13,13 @@ android {
         versionCode 1
         versionName '1.0'
     }
-}
 
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+}
 
 dependencies {
     implementation 'io.livekit:livekit-android:2.32.0'
