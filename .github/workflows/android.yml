@@ -1,46 +1,48 @@
-name: X7 HAZA Play Store Build
+name: X7 HAZA Play Store
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Java
+      - name: Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
+      - name: Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          cmdline-tools-version: 12266719
-          accept-android-sdk-licenses: true
-          packages: |
-            platform-tools
-            platforms;android-36
-            build-tools;36.0.0
 
-      - name: Setup Gradle
+      - name: Check SDK
+        run: |
+          echo "SDK: $ANDROID_HOME"
+          test -d "$ANDROID_HOME/platforms"
+          ls "$ANDROID_HOME/platforms"
+
+      - name: Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build Play Store AAB
+      - name: Build AAB
         run: |
           chmod +x gradlew
-          ./gradlew bundleRelease
+          ./gradlew bundleRelease --stacktrace
 
-      - name: Upload AAB
+      - name: Upload Play Store AAB
         uses: actions/upload-artifact@v4
         with:
-          name: X7-HAZA-PLAY-STORE
+          name: X7-HAZA-AAB
           path: app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
